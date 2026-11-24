@@ -256,7 +256,7 @@ def main():
         df = meta.merge(p[["id"] + pcols], on="id", how="inner")
         print(f"{path.name}: {len(df)} rows matched, columns {pcols}")
         for pc in pcols:
-            own = pc[len("pred_"):]
+            own = pc[len("pred_"):].split("__")[0]  # pred_<target>__visual_part -> <target>
             # default pairing: pred_<target> -> that target only; any other column (e.g. pred_composite,
             # a fusion score) -> every target. --all-pairs evaluates every column against every target.
             tlist = args.targets if (args.all_pairs or own not in TARGETS) else [own]

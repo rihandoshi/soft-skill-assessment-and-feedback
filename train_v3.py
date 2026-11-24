@@ -5,6 +5,8 @@ Run (from the project folder, venv active):
     python build_features_v3.py      # once, ~1 min, reads the existing frame cache
     python train_v3.py               # ~2-3 min
     python train_v3.py --no-person-mean    # variant that never looks at a person's other videos
+    python build_features_mp.py; python train_v3.py --mp add    # + 5 fps MediaPipe summary features
+    python train_v3.py --mp only     # MediaPipe summary features + log length only (no Py-Feat)
 
 What changed vs train_v2.py and why (all measured on the team split, see results_v3/):
  1. log(video length) as a feature. Length is the strongest single predictor of every RecruitView label
@@ -58,7 +60,7 @@ SEED = 0
 
 
 # ---------------------------------------------------------------- data
-def load():
+def load(mp="none"):
     meta = pd.read_json(META, lines=True)
     meta["file_name"] = meta.file_name.astype(str).str.split("/").str[-1]
     meta["user_no"] = meta.user_no.astype(int)
@@ -80,6 +82,12 @@ def load():
     v3_cols = [c for c in v3.columns if c != "file_name" and not c.startswith("n3_v3_")]
     df["log_dur"] = np.log1p(df.duration_sec)
     feats = list(dict.fromkeys(v3_cols + old_cols + ["log_dur", "duration_sec"]))
+    if mp != "none":
+        f = pd.read_csv(ROOT / "features_recruitview_mp.csv")
+        f.columns = [c if c == "file_name" else "mp5_" + c for c in f.columns]
+        df = df.merge(f, on="file_name", how="left")
+        mp_cols = [c for c in f.columns if c not in ("file_name", "mp5_mp_n_frames")]
+        feats = (feats if mp == "add" else ["log_dur", "duration_sec"]) + mp_cols
     return df, feats
 
 
@@ -150,14 +158,16 @@ def partial_r(pred, y, ctrl):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--no-person-mean", action="store_true")
+    ap.add_argument("--mp", choices=["none", "add", "only"], default="none",
+                    help="add the 5 fps MediaPipe summary features (build_features_mp.py), or use only them")
     args = ap.parse_args()
     OUT.mkdir(exist_ok=True)
     rng = np.random.default_rng(SEED)
 
-    df, feats = load()
+    df, feats = load(args.mp)
     if not args.no_person_mean:
         df, feats = add_person_mean(df, feats)
-    tag = "nopm" if args.no_person_mean else "pm"
+    tag = ("nopm" if args.no_person_mean else "pm") + ("" if args.mp == "none" else f"_mp{args.mp}")
     tr, va, te = (df.split == s for s in ["train", "val", "test"])
     print(f"Team split: users train/val/test = "
           f"{df[tr].user_no.nunique()}/{df[va].user_no.nunique()}/{df[te].user_no.nunique()}, "

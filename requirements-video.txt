@@ -1,0 +1,13 @@
+py-feat
+opencv-python
+pandas
+numpy
+scipy
+scikit-learn
+skrebate
+joblib
+matplotlib
+
+# 5 fps face/pose extractor. Install WITHOUT deps so opencv-python is not replaced by opencv-contrib:
+#   pip install --no-deps mediapipe==1.2.3 && pip install absl-py flatbuffers sounddevice
+# mediapipe==1.2.3
