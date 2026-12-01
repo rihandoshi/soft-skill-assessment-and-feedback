@@ -1,4 +1,64 @@
-# Text + Audio Fusion Results
+# Fusion results: current state (1 Dec 2026)
+
+Validation set, n = 319 responses, 49 participants. Test has not been run for any fusion version.
+The sections further down (v2, v3) are kept as history; they used older branch outputs.
+
+## What changed on 1 Dec
+
+| Version | Text | Audio | Video |
+|---|---|---|---|
+| v5_video_text2targets | DeBERTa v2, now **2 targets** (answer_score, overall_performance) | legacy 29 Oct outputs | old 4 Nov model |
+| v6_video_final | same | legacy 29 Oct outputs | **video branch's final model** (`results_final/video_predictions.csv`) |
+| v7_audio_video_final | same | **audio branch's official export** (`stage13_fusion_export`) | final model |
+
+- **Text dropped confidence and speaking** (a transcript cannot show them). Fusion lost nothing: with the old video,
+  text + audio stack_pair went 0.369 → 0.381 on confidence and 0.478 → 0.476 on speaking.
+- **Video and audio now come from each teammate's own fusion export,** with train rows out-of-fold by person, so
+  stacking on them does not leak labels. Fusion no longer re-runs their code.
+- Audio features in early fusion are now the audio branch's 11 feedback and context measures (hesitation,
+  expressiveness, pauses, quality, speaking time) + WavLM layer 7. Speaker pitch is left out (it mainly identifies
+  the speaker and gender).
+
+## Validation Spearman
+
+| Method | answer_score | confidence | speaking | overall |
+|---|---|---|---|---|
+| text alone | 0.425 | – | – | 0.448 |
+| audio alone, legacy (v6) | – | 0.363 | 0.429 | 0.505 |
+| audio alone, official (v7) | – | 0.340 | 0.425 | 0.414 |
+| **video alone, final** | 0.464 | 0.409 | 0.521 | 0.526 |
+| best fusion, v5 (old video) | 0.454 | 0.402 | 0.484 | 0.519 |
+| best fusion, v6 | 0.479 (stack_3) | 0.422 (stack_all_3) | 0.512 (stack_all_3) | 0.551 (mean_av) |
+| best fusion, v7 | 0.479 (stack_3) | 0.414 (stack_all_3 / mean_av) | 0.523 (mean_av) | 0.523 (mean_3 / mean_av) |
+
+Full tables: `outputs/fusion_versions/<version>/reports/fusion_val.md`.
+
+## Findings
+
+1. **The new video model is now the strongest single branch** on every label (0.41–0.53). The old one was 0.17–0.25.
+2. **Fusion does not reliably beat video alone.** Paired participant bootstrap, fusion minus video, Spearman:
+   every interval contains 0, in v6 and in v7. For example, v6 mean_av on overall is +0.025 [−0.010, +0.065], and
+   v7 stack_3 on overall is −0.014 [−0.087, +0.055]. Fusion does reliably beat **text alone** and **audio alone** in
+   several places (e.g. v7 mean_3 on overall vs text +0.075 [+0.03, +0.12]).
+3. **The official audio export is weaker on validation than the legacy audio outputs** (overall 0.414 vs 0.505), and
+   fusion with it is slightly lower on confidence and overall than v6. The official model uses WavLM only; the
+   legacy one also had handcrafted features. This should be discussed with the audio teammate before choosing.
+4. **Length runs through every branch.** Text, the audio predictions (−0.6 with speaking time) and video (clip
+   duration is one of its features) all follow answer length, so the branches overlap and fusion adds little.
+
+## Open decisions
+
+- **Which audio to use:** the official export (v7, the audio teammate's current, documented model) or the legacy
+  outputs (v6, better on validation). Ask the audio teammate first.
+- **Final fusion method:** a simple average (`mean_av` / `mean_3`) is as good as any stacker and easiest to explain.
+  Because no method beats video alone, the honest summary is that fusion's value here is robustness and
+  feedback from all three channels, not a higher score.
+- **Video uses person-mean features** (a person's other answers), so it needs several answers per person when scoring.
+- Run the test split once, only after the final method is chosen.
+
+---
+
+# Text + Audio Fusion Results (v2, history)
 
 Validation set, n = 319 responses · 30 Oct 2026
 
@@ -94,7 +154,7 @@ The tables leave out the weaker methods: early_text, early_concat, early_mlp and
 
 ---
 
-# Text + Audio + Video Fusion Results (v3_video)
+# Text + Audio + Video Fusion Results (v3_video, history)
 
 Validation set, n = 319 responses (308 with usable video) · 4 Nov 2026
 

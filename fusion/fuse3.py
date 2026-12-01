@@ -1,12 +1,22 @@
 """Text + audio + video fusion on the shared participant split.
 
 Builds on fuse.py (text + audio, v2), whose loaders, model builders and fit_family are reused
-unchanged. Video predictions and features come from fusion/run_video_branch.py (run it first).
+unchanged. Video inputs come straight from the video branch's own outputs (since 1 Dec 2026):
+  predictions  video_branch/results_final/video_predictions.csv: their final model (v3 features +
+               5 fps MediaPipe, averaged with a temporal ensemble); train rows are out-of-fold
+               (their own GroupKFold by user_no), val/test from models that never saw those people
+  features     video_branch/features_recruitview_v3.csv + features_recruitview_mp.csv (early fusion)
+Note: their final model adds person-mean features (a person's other answers), so it needs several
+answers per person at prediction time.
 Every weight and stacker is fit on train out-of-fold predictions; hyperparameters are chosen by
 mean CCC over the same GroupKFold(5, shuffle, seed 42) by user_no folds as fuse.py.
 
-Branches per target: confidence_score, speaking_skills, overall_performance have text, audio and
-video; answer_score has text and video only (the audio branch does not predict it).
+Branches per target (text predicts answer_score and overall_performance only, since 1 Dec 2026):
+  answer_score          text, video
+  confidence_score      audio, video
+  speaking_skills       audio, video
+  overall_performance   text, audio, video
+The stack_all/gbm/mlp stackers still see every branch prediction, so text informs every label.
 
 Missing video: the video teammate's quality filter drops ~5% of answers (too few detected faces).
   mean / rank_mean / weighted  average over the branches that are available (weights renormalised)
@@ -26,8 +36,8 @@ Late fusion (combine predictions):
                           chosen by CCC on train OOF
   stack_3                 Ridge on the three predictions for the same target
   stack_len_3             stack_3 + log word count, to see what fusion adds beyond length
-  stack_all_3             Ridge on all 11 branch predictions (4 text + 3 audio + 4 video)
-  stack_gbm_3 / stack_mlp_3   gradient-boosted trees / small MLP on the same 11 predictions
+  stack_all_3             Ridge on all 9 branch predictions (2 text + 3 audio + 4 video)
+  stack_gbm_3 / stack_mlp_3   gradient-boosted trees / small MLP on the same 9 predictions
 
 Early fusion (combine features; imputation, scaling and PCA fit inside each fold):
   early_video             Ridge on the video teammate's robust visual features
@@ -38,7 +48,7 @@ Early fusion (combine features; imputation, scaling and PCA fit inside each fold
 
 Reports validation only unless --eval-test, which should be run once, after choosing on
 validation. Each run is a separate version under outputs/fusion_versions/<tag>/ (never
-overwritten), with copies of this script, fuse.py and run_video_branch.py.
+overwritten), with copies of this script and fuse.py.
 """
 from __future__ import annotations
 
@@ -57,27 +67,44 @@ from sklearn.model_selection import GroupKFold
 FUSION = Path(__file__).resolve().parent
 sys.path.insert(0, str(FUSION))
 import fuse as F  # noqa: E402
-from run_video_branch import WORK as VIDEO_OUT, load_video_features  # noqa: E402
-from text_common import (SEED, TARGETS, ccc, cluster_bootstrap_ci, paired_bootstrap_diff,  # noqa: E402
+VIDEO_REPO = FUSION.parent / "video_branch"
+from text_common import (LABELS, SEED, TARGETS, ccc, cluster_bootstrap_ci, paired_bootstrap_diff,  # noqa: E402
                          regression_metrics)
 
 SHARED = F.AUDIO_TARGETS
 STEP = 0.05
-REFS = ("text", "weighted_ta")
 
 
 def branches(t: str) -> list[str]:
-    return ["text", "audio", "video"] if t in SHARED else ["text", "video"]
+    return [b for b, ts in (("text", TARGETS), ("audio", SHARED), ("video", LABELS)) if t in ts]
+
+
+def refs_for(t: str) -> list[str]:
+    """Reference methods for paired comparisons: each single branch other than video, and the
+    text + audio weighted model where both branches predict t."""
+    bs = branches(t)
+    return [b for b in ("text", "audio") if b in bs] + (["weighted_ta"] if {"text", "audio"} <= set(bs) else [])
 
 
 # --------------------------------------------------------------------------- loading
 
 def load_inputs() -> tuple[pd.DataFrame, dict[str, np.ndarray]]:
     df, blocks = F.load_inputs()
-    v = pd.read_parquet(VIDEO_OUT / "predictions.parquet")
-    df = df.merge(v[["id"] + [f"pred_{t}" for t in TARGETS]]
-                  .rename(columns={f"pred_{t}": f"video_{t}" for t in TARGETS}), on="id", how="left")
-    blocks["video"], feats, _ = load_video_features(df["id"])
+    v = pd.read_csv(VIDEO_REPO / "results_final" / "video_predictions.csv", dtype={"video_id": str})
+    assert v["video_id"].is_unique
+    df = df.merge(v[["video_id"] + [f"pred_{t}" for t in LABELS]]
+                  .rename(columns={"video_id": "id", **{f"pred_{t}": f"video_{t}" for t in LABELS}}),
+                  on="id", how="left")
+    parts = []
+    for name, prefix in (("features_recruitview_v3.csv", "v3_"), ("features_recruitview_mp.csv", "mp_")):
+        f = pd.read_csv(VIDEO_REPO / name)
+        f["id"] = f["file_name"].str.extract(r"(\d+)", expand=False).str.zfill(4)
+        num = f.drop(columns="file_name").set_index("id").select_dtypes("number")
+        parts.append(num.add_prefix(prefix))
+    vf = pd.concat(parts, axis=1)
+    vf = vf.loc[:, vf.nunique() > 1]
+    feats = list(vf.columns)
+    blocks["video"] = vf.reindex(df["id"]).to_numpy(float)
     df["has_video"] = df[f"video_{TARGETS[0]}"].notna()
     print(f"video: {len(feats)} features, predictions for {df.has_video.sum()}/{len(df)} responses")
     return df, blocks
@@ -121,8 +148,7 @@ def stack_inputs(df: pd.DataFrame, cols: list[str], tr: np.ndarray, fill: bool) 
 
 
 def late_fusion(df: pd.DataFrame, tr: np.ndarray, folds) -> tuple[dict[str, pd.DataFrame], dict]:
-    all_cols = ([f"text_{t}" for t in TARGETS] + [f"audio_{t}" for t in SHARED]
-                + [f"video_{t}" for t in TARGETS])
+    all_cols = F.TEXT_COLS + [f"audio_{t}" for t in SHARED] + [f"video_{t}" for t in LABELS]
     stackers = {"stack_all_3": (lambda a: F.make_stacker(F.ridge(a)), F.ALPHAS, True),
                 "stack_gbm_3": (F.gbm, F.GBM_GRID, False),
                 "stack_mlp_3": (lambda a: F.make_stacker(F.mlp(a)), F.MLP_ALPHAS, True)}
@@ -132,12 +158,13 @@ def late_fusion(df: pd.DataFrame, tr: np.ndarray, folds) -> tuple[dict[str, pd.D
     def put(name, t, p):
         methods.setdefault(name, df[F.ID_COLS].copy())[f"pred_{t}"] = p
 
-    for t in TARGETS:
+    for t in LABELS:
         y = df[t].to_numpy(float)
         bs = branches(t)
         for b in bs:
             put(b, t, df[f"{b}_{t}"].to_numpy(float))
-        put("length_only", t, df[f"length_{t}"].to_numpy(float))
+        if t in TARGETS:
+            put("length_only", t, df[f"length_{t}"].to_numpy(float))
 
         pairs = [("text", "audio"), ("text", "video"), ("audio", "video")]
         for combo in [p for p in pairs if set(p) <= set(bs)] + [tuple(bs)]:
@@ -171,13 +198,13 @@ def early_fusion(df, blocks, tr, folds) -> tuple[dict[str, pd.DataFrame], dict]:
                 "early_concat_3": (five, F.ridge, F.ALPHAS),
                 "early_mlp_3": (five, F.mlp, F.MLP_ALPHAS),
                 "hybrid_3": (["text_pred", "audio_hand", "audio_wavlm", "video"], F.ridge, F.ALPHAS)}
-    blocks = {**blocks, "text_pred": df[[f"text_{t}" for t in TARGETS]].to_numpy(float)}
+    blocks = {**blocks, "text_pred": df[F.TEXT_COLS].to_numpy(float)}
     methods, chosen = {}, {}
     for name, (use, head, grid) in variants.items():
         X = np.hstack([blocks[b] for b in use])
         sizes = {b: blocks[b].shape[1] for b in use}
         out = df[F.ID_COLS].copy()
-        for t in TARGETS:
+        for t in LABELS:
             p, a, cv = F.fit_family(lambda a: F.make_early(sizes, head(a)), X, df[t].to_numpy(float),
                                     tr, folds, grid)
             out[f"pred_{t}"] = p
@@ -192,13 +219,13 @@ def early_fusion(df, blocks, tr, folds) -> tuple[dict[str, pd.DataFrame], dict]:
 def evaluate(df: pd.DataFrame, methods: dict[str, pd.DataFrame], split: str, video_only: bool) -> pd.DataFrame:
     m = (df["split"] == split).to_numpy() & (df["has_video"].to_numpy() if video_only else True)
     rows = []
-    for t in TARGETS:
+    for t in LABELS:
         y = df.loc[m, t].to_numpy(float)
         g = df.loc[m, "user_no"].to_numpy()
         z = df.loc[m, "log_n_words"].to_numpy(float)
         # the video-only subset is a robustness check: point metrics + one paired comparison
         refs = {r: methods[r].loc[m, f"pred_{t}"].to_numpy(float)
-                for r in (("weighted_ta",) if video_only else REFS) if f"pred_{t}" in methods.get(r, {})}
+                for r in (("weighted_ta",) if video_only else refs_for(t)) if f"pred_{t}" in methods.get(r, {})}
         for name, preds in methods.items():
             if f"pred_{t}" not in preds:
                 continue
@@ -226,7 +253,7 @@ def complementarity(df: pd.DataFrame, tr: np.ndarray) -> pd.DataFrame:
     """Train OOF: how similar the branches' predictions are, and how much each tracks length."""
     rows = []
     d = df.loc[tr & df["has_video"].to_numpy()]
-    for t in TARGETS:
+    for t in LABELS:
         r = {"target": t}
         bs = branches(t)
         for i, a in enumerate(bs):
@@ -251,8 +278,8 @@ def write_markdown(res: pd.DataFrame, comp: pd.DataFrame, chosen: dict, split: s
           *("| " + " | ".join(f"{v:.3f}" if isinstance(v, float) and np.isfinite(v) else
                               ("" if isinstance(v, float) else str(v)) for v in row) + " |"
             for row in comp.itertuples(index=False)), ""]
-    for t in TARGETS:
-        refs = ["text", "weighted_ta"] if t in SHARED else ["text"]
+    for t in LABELS:
+        refs = refs_for(t)
         cols = [f"d {m} vs {ref}" for ref in refs for m in ("Spearman", "CCC")]
         md += [f"## {t} (all val)", "",
                "| method | Spearman | CCC | RMSE | partial \\| len | " + " | ".join(cols) + " |",
@@ -297,7 +324,7 @@ def main() -> None:
     tr = (df["split"] == "train").to_numpy()
     folds = list(GroupKFold(n_splits=F.N_FOLDS, shuffle=True, random_state=SEED)
                  .split(np.zeros(tr.sum()), groups=df.loc[tr, "user_no"].to_numpy()))
-    for c in [f"text_{t}" for t in TARGETS] + [f"audio_{t}" for t in SHARED]:
+    for c in F.TEXT_COLS + [f"audio_{t}" for t in SHARED]:
         assert df.loc[tr | (df.split == "val").to_numpy(), c].notna().all(), f"missing {c} predictions"
 
     late, chosen = late_fusion(df, tr, folds)
@@ -314,11 +341,11 @@ def main() -> None:
         for name, preds in methods.items():
             preds.to_parquet(pdir / f"{name}.parquet", index=False)
         (rdir / "fusion_config.json").write_text(json.dumps(
-            {"tag": args.tag, "text_model": F.TEXT_MODEL, "video": "run_video_branch.py (robust Ridge)",
+            {"tag": args.tag, "text_model": F.TEXT_MODEL, "text_targets": TARGETS, "video": "video_branch/results_final/video_predictions.csv + v3/mp feature files",
              "folds": "GroupKFold(5, shuffle, seed 42) by user_no on train",
              "n_pca": F.N_PCA, "simplex_step": STEP, "chosen": chosen}, indent=2, default=float),
             encoding="utf-8")
-        for src in (Path(__file__), FUSION / "fuse.py", FUSION / "run_video_branch.py"):
+        for src in (Path(__file__), FUSION / "fuse.py"):
             shutil.copyfile(src, out / src.name)
         splits = ["val"] + (["test"] if args.eval_test else [])
     for s in splits:

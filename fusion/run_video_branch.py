@@ -32,9 +32,9 @@ VIDEO_REPO = PE / "video_branch"
 TEXT_OUT = PE / "outputs" / "text"
 WORK = PE / "outputs" / "video_branch_run"
 sys.path.insert(0, str(PE / "text_branch"))
-from text_common import SEED, TARGETS, cluster_bootstrap_ci, regression_metrics  # noqa: E402
+from text_common import LABELS, SEED, cluster_bootstrap_ci, regression_metrics  # noqa: E402
 
-VIDEO_TARGETS = TARGETS + ["facial_expression"]
+VIDEO_TARGETS = LABELS + ["facial_expression"]
 N_FOLDS = 5
 
 
@@ -65,7 +65,7 @@ def load_video_features(ids: pd.Series):
 
 
 def main() -> None:
-    df = pd.read_parquet(TEXT_OUT / "features" / "responses.parquet")[["id", "user_no", "split", *TARGETS]]
+    df = pd.read_parquet(TEXT_OUT / "features" / "responses.parquet")[["id", "user_no", "split", *LABELS]]
     face = pd.concat([pd.read_csv(PE / "split_dataset" / f"{s}.csv", dtype={"id": str})
                       for s in ("train", "val", "test")])[["id", "facial_expression"]]
     df = df.merge(face, on="id", how="left")

@@ -1,0 +1,77 @@
+question_id,qtype,n_answers,question
+1,intro,193,Introduce yourself
+76,intro,192,Tell me about yourself
+21,motivation,28,Where do you see yourself in the next 5 years?
+28,motivation,23,What is your dream company like?
+41,motivation,17,What are the three things that are most important for you in a job?
+46,motivation,25,What are you passionate about?
+47,motivation,24,What motivates you to perform at your best in the workplace?
+53,motivation,23,What do you think is an ideal work environment?
+71,motivation,19,What is your dream job like?
+8,motivation,17,"If you won a Rs.10-crore lottery, would you still work?"
+9,motivation,18,What motivates you?
+10,past_example,18,Can you give an example of a time when you successfully implemented a solution to improve a process or procedure?
+11,past_example,17,Tell me about a time when you had to step into a role outside of your expertise to support the team's objectives.
+13,past_example,26,What was the toughest decision you ever had to make?
+15,past_example,27,"Describe a project where you took the lead in implementing a new strategy or process, driving positive change within your team or organization."
+16,past_example,25,Describe a situation where you identified a problem before it became significant. What steps did you take to address it?
+19,past_example,30,Tell me about a time when you were not satisfied with your performance?
+20,past_example,28,Can you give an example of a time when you successfully managed multiple competing priorities?
+25,past_example,24,Can you give an example of a time when you had to persuade others to adopt your ideas or proposals?
+26,past_example,26,Can you give an example of a time when you had to take the initiative to solve a problem without being asked?
+30,past_example,25,Tell me about a time when you recognized and capitalized on the unique strengths of individual team members to achieve a common goal.
+31,past_example,23,Tell me about a time when you successfully resolved a long-standing issue that had been impeding progress within your team or organization.
+34,past_example,17,Can you give an example of a time when you led by example to promote a positive work culture or values?
+35,past_example,16,"Describe a project where you encouraged open communication and feedback among team members, leading to improved collaboration and outcomes."
+38,past_example,18,Can you describe a situation where you had to overcome a significant challenge in a team setting?
+4,past_example,28,What is your biggest achievement so far?
+40,past_example,17,Can you give an example of a time when you demonstrated leadership skills?
+42,past_example,26,How did you handle disagreements?
+43,past_example,24,"Tell me about a time where you experienced difficulty while working on a project, how did you handle it?"
+45,past_example,22,"Can you give an example of a situation where you mentored a junior colleague, helping them grow professionally and personally?"
+48,past_example,20,Describe a time when you proactively sought out opportunities to develop new skills or knowledge relevant to your role.
+49,past_example,20,Can you give an example of a situation where you leveraged technology or automation to streamline a process and increase efficiency?
+5,past_example,28,Tell me about a time when you went above and beyond the call of duty to achieve a goal or deliver results.
+50,past_example,20,Share a story of a project where you collaborated with a cross-functional team to deliver exceptional results.
+51,past_example,25,Describe a situation where you had to adapt to a change in the work environment.
+52,past_example,24,What are you most proud of?
+54,past_example,23,Tell me about a project you initiated or led that had a positive impact on your team or organization.
+55,past_example,21,Can you give an example of a time when you had to resolve a disagreement or misunderstanding within a team?
+57,past_example,20,Tell me about a time when you failed to meet a goal or objective. How did you handle it?
+58,past_example,21,What has been your greatest failure?
+59,past_example,19,Tell me about a time when you had to resolve a conflict with a coworker or team member.
+6,past_example,28,Give me an example of your creativity.
+60,past_example,19,Share a story of a project where you led the team in developing and implementing a solution that resulted in significant cost savings or revenue growth.
+61,past_example,18,Tell me about a time when you had to work on a project outside of your comfort zone. How did you handle it?
+64,past_example,15,Share a story of how you took ownership of a project that was struggling and turned it into a success through your initiative.
+65,past_example,14,Can you give an example of a situation where you successfully motivated a disengaged team member to contribute effectively to a project?
+67,past_example,17,Describe a situation where you had to prioritize tasks under tight deadlines.
+69,past_example,17,Can you give an example of a time when you facilitated a productive team meeting or discussion?
+70,past_example,17,Describe a project where you collaborated with stakeholders to define the problem and develop a solution that met everyone's needs.
+73,past_example,20,Tell me about a time when you proposed an innovative idea that significantly improved team efficiency or productivity.
+74,past_example,18,Can you give an example of a time when you coached or mentored a colleague to help them achieve their goals?
+75,past_example,18,"Share a story of a time when you rallied your team during a crisis, fostering resilience and determination."
+14,personal,25,What is your greatest fear?
+24,personal,25,What makes you angry?
+33,personal,17,What are your hobbies?
+44,personal,24,What makes you happy?
+63,personal,16,What do you always regret? Or Do you have any regrets?
+17,self_assess,30,How would you rate yourself on a scale of 1 to 10?
+2,self_assess,29,What are your greatest strengths and weaknesses?
+22,self_assess,26,Why should a company hire you?
+23,self_assess,26,Are you reliable? or Can I trust you with responsibilities?
+29,self_assess,23,Do you have a good work ethic?
+36,self_assess,17,Is there anything that makes you different from other candidates?
+37,self_assess,19,Can you describe your time management skills?
+62,self_assess,17,Are you an organized person?
+68,self_assess,17,How quickly do you adapt to new technology?
+72,self_assess,20,What are your weaknesses?
+12,work_style,25,How do you respond to change?
+18,work_style,30,How do you handle stress and anxiety?
+27,work_style,46,Are you open to take risks? or Do you like experimenting?
+3,work_style,28,How do you handle changes or unexpected situations in the workplace?
+32,work_style,18,How do you improve your knowledge?
+39,work_style,19,What do you do to ensure that your task is completed effectively?
+56,work_style,21,How do you deal with criticism?
+66,work_style,17,How do you learn new skills?
+7,work_style,18,How do you work under pressure? Can you handle the pressure?

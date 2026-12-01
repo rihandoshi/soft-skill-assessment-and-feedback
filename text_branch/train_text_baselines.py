@@ -5,8 +5,9 @@ Models (one Ridge per target; alpha chosen by participant-grouped 5-fold CV on t
   question_mean   predict the training mean of the response's question (question-effect floor)
   length_only     log word count only (checks whether a model beats "longer = better")
   duration_only   log clip seconds only (diagnostic; not a text feature)
-  linguistic      interpretable linguistic features + qa_cosine
-  embedding       frozen sentence embeddings of answer and question
+  linguistic      interpretable linguistic features
+  embedding       frozen sentence embedding of the answer (the question's embedding is not
+                  used: it only identifies the question, and question_mean shows that does not help)
   embedding_ling  linguistic features + answer embedding reduced to 32 PCs
 
 Reports validation metrics only. The test split is evaluated only with --eval-test, which
@@ -37,7 +38,7 @@ ALPHAS = np.logspace(-2, 5, 15)
 N_FOLDS = 5
 LING_COLS = ["empty_transcript", "log_n_words", "n_sentences", "mean_sentence_words",
              "mean_word_chars", "mattr_50", "hedge_per100", "connective_per100", "number_per100",
-             "fp_singular_per100", "fp_plural_per100", "question_overlap", "qa_cosine"]
+             "fp_singular_per100", "fp_plural_per100"]
 
 
 N_PCA = 32   # embedding_ling: answer embedding reduced to 32 PCs (fit inside each fold)
@@ -98,7 +99,6 @@ def main() -> None:
     fdir = OUT_DIR / "features"
     df = pd.read_parquet(fdir / "responses.parquet")
     ans_emb = np.load(fdir / f"emb_{args.embed_tag}_answer.npy")
-    emb = np.hstack([ans_emb, np.load(fdir / f"emb_{args.embed_tag}_question.npy")])
     ling = df[LING_COLS].to_numpy(float)
     inputs = {
         "mean": None,
@@ -107,7 +107,7 @@ def main() -> None:
         # diagnostic only (clip timing is the audio branch's feature): is "length" really duration?
         "duration_only": np.log(df[["clip_seconds"]].to_numpy(float)),
         "linguistic": ling,
-        "embedding": emb,
+        "embedding": ans_emb,
         "embedding_ling": np.hstack([ling, ans_emb]),
     }
     n_ling_of = {"embedding_ling": len(LING_COLS)}

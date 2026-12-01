@@ -37,7 +37,7 @@ SPLITS = ("train", "val", "test")
 
 
 def load_their_module(name: str):
-    spec = importlib.util.spec_from_file_location(f"audio_{name}", AUDIO_REPO / "scripts" / f"{name}.py")
+    spec = importlib.util.spec_from_file_location(f"audio_{name}", AUDIO_REPO / "scripts" / "legacy" / f"{name}.py")
     mod = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = mod
     spec.loader.exec_module(mod)

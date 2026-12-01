@@ -21,15 +21,23 @@ OUT_DIR = ROOT / "outputs" / "text"
 SPLITS = ("train", "val", "test")
 SEED = 42
 
-# RecruitView labels predicted by the text branch (original column names preserved):
-# answer_score is text's own target; the other three are the audio branch's targets, so
-# fusion can later compare branches on the same labels. facial_expression (video's job)
-# and interview_score (optional, overlaps overall_performance) are deliberately excluded.
-TARGETS = [
-    "answer_score",          # primary text target
+# RecruitView labels used in this project (original column names preserved). They are loaded,
+# stored in responses.parquet and evaluated by fusion. facial_expression (video's job) and
+# interview_score (optional, overlaps overall_performance) are deliberately excluded.
+LABELS = [
+    "answer_score",
     "confidence_score",
     "speaking_skills",
     "overall_performance",
+]
+# Labels the text branch predicts (decided 1 Dec 2026). Text cannot observe confidence or
+# speaking skill, which are judged from voice and face. It used to score as well on them only
+# because the labels are strongly inter-correlated (a general impression) and all follow
+# answer length. Those two are left to audio and video; text still informs them in fusion
+# through its answer_score / overall_performance predictions.
+TARGETS = [
+    "answer_score",          # primary text target: what was said and how it was structured
+    "overall_performance",   # the content of the answer is part of overall performance
 ]
 ID_COLS = ["id", "user_no", "question_id"]
 
@@ -42,7 +50,7 @@ def load_splits(split_dir: Path = SPLIT_DIR) -> dict[str, pd.DataFrame]:
     """Load the fixed train/val/test CSVs and verify there is no participant leakage."""
     dtype = {"id": str, "user_no": str, "question_id": str}
     dfs = {s: pd.read_csv(split_dir / f"{s}.csv", dtype=dtype, keep_default_na=False,
-                          na_values={t: [""] for t in TARGETS}) for s in SPLITS}
+                          na_values={t: [""] for t in LABELS}) for s in SPLITS}
     users = {s: set(d["user_no"]) for s, d in dfs.items()}
     assert not users["train"] & users["val"], "participant leakage train/val"
     assert not users["train"] & users["test"], "participant leakage train/test"
@@ -111,7 +119,7 @@ def _mattr(tokens: list[str], window: int = 50) -> float:
                           for i in range(len(tokens) - window + 1)]))
 
 
-def linguistic_features(transcript: str, question: str) -> dict[str, float]:
+def linguistic_features(transcript: str) -> dict[str, float]:
     """Interpretable, observable content/structure features of one response transcript."""
     text = clean_transcript(transcript)
     low = text.lower()
@@ -119,9 +127,6 @@ def linguistic_features(transcript: str, question: str) -> dict[str, float]:
     n = len(toks)
     per100 = (100.0 / n) if n else np.nan
     sents = [s for s in re.split(r"[.!?]+", text) if s.strip()]
-    q_toks = set(_WORD.findall(question.lower())) - {"a", "an", "the", "you", "your", "to", "of",
-                                                      "in", "and", "or", "is", "are", "what", "how",
-                                                      "me", "about", "time", "when", "did", "do"}
 
     return {
         "empty_transcript": float(n == 0),
@@ -137,7 +142,6 @@ def linguistic_features(transcript: str, question: str) -> dict[str, float]:
                           + _count_phrases(low, NUMBER_WORDS)) * per100 if n else np.nan,
         "fp_singular_per100": sum(t in FP_SING for t in toks) * per100 if n else np.nan,
         "fp_plural_per100": sum(t in FP_PLUR for t in toks) * per100 if n else np.nan,
-        "question_overlap": (len(q_toks & set(toks)) / len(q_toks)) if q_toks and n else np.nan,
     }
 
 
