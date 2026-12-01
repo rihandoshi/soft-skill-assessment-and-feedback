@@ -1,8 +1,9 @@
 # Video branch (RecruitView, team split)
 
 All numbers use the team split by `user_no` (`RecruitView2/Split Dataset/{train,val,test}_users.txt`, seed 21:
-231 / 49 / 51 users, 1394 / 319 / 298 answers). Models are chosen on **val** and reported on **test**.
-Train-row predictions are out-of-fold (GroupKFold by `user_no` inside train).
+231 / 49 / 51 users, 1394 / 319 / 298 answers). Models were compared on **val** and **test**: test results were
+seen while the final model was being designed, so the test numbers are not a fully untouched estimate.
+Train rows are predicted by models not fitted on that person, with the caveat on early stopping below.
 
 ## For fusion: use `results_final/video_predictions.csv`
 
@@ -19,12 +20,21 @@ One row per RecruitView answer (all 2011), keyed by `id` (int, the number in `vi
 | `log_duration` | log(1 + seconds) |
 
 Targets: confidence_score, speaking_skills, answer_score, facial_expression, overall_performance,
-extraversion, interview_score. There are no missing rows: videos with poor face detection still get a prediction.
+extraversion, interview_score. There are no missing rows. Four videos with a face in under 50% of frames
+(`vid_0178`, `vid_0429`, `vid_0454`, `vid_0476`) still get a prediction, but it is unreliable.
 
-Note for stacking: our train OOF folds are GroupKFold(5) by user, not the same folds as `fuse.py`.
-Each train prediction is still out-of-fold for its own person, so stacking on them does not leak labels.
+**Warning for stacking:** the temporal models choose their best epoch on the same fold they then predict, so the
+train-row `temporal_<target>` and `pred_<target>` values may be optimistic, by an amount we have not measured.
+Weights or stackers fitted on train rows may over-trust the video branch. `v3mp_<target>` has no early stopping on
+the predicted fold, but its person-mean features use a person's other answers (no labels). Our folds also differ from `fuse.py`.
+Val and test people were not used for fitting or early stopping.
 
 Regenerate with `python make_fusion_preds.py`. The full metrics report is in `results_final/evaluation_report.md`.
+
+## Correction (2 December 2026)
+
+`pred_composite` in commit `4dbb611` counted the v3 branch twice. It is fixed here; the `pred_<target>` columns are unchanged.
+Several claims in the earlier version of this file were too strong and have been corrected.
 
 ## Final model
 
@@ -51,16 +61,26 @@ video adds.
 | temporal 5 fps MediaPipe | 0.52 | 0.55 | 0.35 | 0.23 |
 | **final: average of the two** | **0.53** | **0.56** | **0.35** | **0.29** |
 
-Per-label test Pearson for the final model: 0.42–0.52 (`results_final/evaluation_report.md`).
+Mean over the 7 labels on test: final r 0.471 against 0.431 for length alone; beyond-length 0.226.
+Per-label test r is 0.42–0.52 (`results_final/evaluation_report.md`).
+
+How sure we are (composite, 95% CI resampling people):
+- Beyond-length on test: 0.288 [0.156, 0.407], clearly above zero.
+- Plain r over length alone: val +0.107 [+0.024, +0.188], test +0.048 [-0.013, +0.122].
+- Beyond-length, final minus v3: val +0.056 [+0.006, +0.102], test +0.017 [-0.034, +0.073].
+- Beyond-length, final minus v3 + MediaPipe: val +0.038 [+0.003, +0.069], test -0.004 [-0.039, +0.031].
+- The 5 fps GRU alone has higher val beyond-length (0.361), so the average is not the best on every measure.
 
 What we learned:
-- The 5 fps MediaPipe channels (iris gaze, posture, motion) help both model families.
-- The temporal models do **not** use temporal order: shuffling the frames changes nothing and attention is
-  almost uniform. They work like a learned average. They are kept for the explainability layer
+- Adding 5 fps MediaPipe channels raises beyond-length in both model families, but not every gain is outside noise.
+  Frame rate, gaze and pose were not tested separately.
+- We found no sign that the temporal models use order: shuffling frames barely changes test beyond-length
+  (0.187 to 0.184) and attention is almost uniform. Motion channels are computed before shuffling, so this is not proof. They are kept for the explainability layer
   (`predict_temporal.py` gives per-moment attention and per-group occlusion), and because averaging two
   different model families helps.
-- Feature groups by importance (occlusion): action units, posture, head pose, mouth, framing, motion, gaze.
-  Hands have almost no effect, because they are rarely in frame.
+- Feature-group importance (beyond-length lost when hidden) is unstable between val and test. Posture is the only
+  group in the top three on both. Hiding gaze or mouth improves test. Wrists are visible in under 2% of frames.
+- `group_contribution` in `predict_temporal.py` is the change in the prediction, not accuracy lost.
 
 ## Reproduce from the videos
 

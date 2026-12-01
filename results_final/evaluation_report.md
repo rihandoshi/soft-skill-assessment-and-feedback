@@ -1,6 +1,6 @@
 # Evaluation report
 
-Generated 2026-11-24 21:40 by `evaluate_metrics.py`.
+Generated 2026-12-02 01:11 by `evaluate_metrics.py`.
 
 Predictions: `video_predictions.csv`
 
@@ -21,15 +21,15 @@ Protocol: team split by `user_no` (train/val/test user lists in `RecruitView2/Sp
 
 | target | file / prediction | VAL Pearson | TEST Pearson | 95% CI | Spearman | beyond length | length only | within person |
 |---|---|---|---|---|---|---|---|---|
-| answer_score | video_predictions / pred_answer_score | 0.428 | 0.485 | [0.30, 0.64] | 0.458 | 0.211 | 0.452 | 0.178 |
-| confidence_score | video_predictions / pred_composite | 0.438 | 0.501 | [0.34, 0.61] | 0.489 | 0.290 | 0.434 | 0.214 |
+| answer_score | video_predictions / pred_composite | 0.435 | 0.484 | [0.28, 0.65] | 0.459 | 0.222 | 0.452 | 0.171 |
+| confidence_score | video_predictions / pred_composite | 0.436 | 0.505 | [0.35, 0.61] | 0.493 | 0.288 | 0.434 | 0.215 |
 | extraversion | video_predictions / pred_extraversion | 0.387 | 0.426 | [0.28, 0.54] | 0.431 | 0.221 | 0.383 | 0.161 |
 | facial_expression | video_predictions / pred_facial_expression | 0.456 | 0.442 | [0.30, 0.56] | 0.426 | 0.191 | 0.420 | 0.142 |
 | interview_score | video_predictions / pred_interview_score | 0.455 | 0.517 | [0.38, 0.63] | 0.496 | 0.284 | 0.455 | 0.176 |
 | overall_performance | video_predictions / pred_overall_performance | 0.463 | 0.497 | [0.31, 0.63] | 0.493 | 0.211 | 0.471 | 0.136 |
 | speaking_skills | video_predictions / pred_speaking_skills | 0.436 | 0.424 | [0.29, 0.54] | 0.444 | 0.176 | 0.403 | 0.199 |
 
-The choice is made on VAL only, so the TEST numbers are an honest estimate.
+The choice is made on VAL only, so picking a column does not use TEST. This does not cover TEST results seen earlier while designing the models.
 
 ## `video_predictions.csv`
 
@@ -165,50 +165,50 @@ The choice is made on VAL only, so the TEST numbers are an honest estimate.
 
 | target | split | n | people | Pearson | 95% CI | Spearman | beyond length | length only | within person | person level |
 |---|---|---|---|---|---|---|---|---|---|---|
-| confidence_score | train_oof | 1394 | 231 | 0.425 | [0.36, 0.49] | 0.453 | 0.269 | 0.345 | 0.155 | 0.642 |
-| confidence_score | val | 319 | 49 | 0.438 | [0.31, 0.54] | 0.415 | 0.315 | 0.320 | 0.163 | 0.694 |
-| confidence_score | test | 298 | 51 | 0.501 | [0.34, 0.61] | 0.489 | 0.290 | 0.434 | 0.214 | 0.739 |
-| speaking_skills | train_oof | 1394 | 231 | 0.404 | [0.35, 0.46] | 0.442 | 0.224 | 0.357 | 0.131 | 0.643 |
-| speaking_skills | val | 319 | 49 | 0.421 | [0.32, 0.53] | 0.502 | 0.283 | 0.326 | 0.100 | 0.673 |
-| speaking_skills | test | 298 | 51 | 0.419 | [0.28, 0.52] | 0.425 | 0.186 | 0.403 | 0.202 | 0.673 |
-| answer_score | train_oof | 1394 | 231 | 0.446 | [0.38, 0.51] | 0.474 | 0.218 | 0.425 | 0.151 | 0.673 |
-| answer_score | val | 319 | 49 | 0.422 | [0.30, 0.51] | 0.450 | 0.241 | 0.370 | 0.146 | 0.675 |
-| answer_score | test | 298 | 51 | 0.475 | [0.27, 0.64] | 0.455 | 0.223 | 0.452 | 0.176 | 0.739 |
-| facial_expression | train_oof | 1394 | 231 | 0.413 | [0.35, 0.47] | 0.423 | 0.246 | 0.349 | 0.105 | 0.660 |
-| facial_expression | val | 319 | 49 | 0.438 | [0.31, 0.55] | 0.443 | 0.270 | 0.367 | 0.154 | 0.677 |
-| facial_expression | test | 298 | 51 | 0.446 | [0.31, 0.57] | 0.445 | 0.212 | 0.420 | 0.153 | 0.751 |
-| overall_performance | train_oof | 1394 | 231 | 0.430 | [0.37, 0.49] | 0.478 | 0.233 | 0.387 | 0.163 | 0.659 |
-| overall_performance | val | 319 | 49 | 0.449 | [0.33, 0.58] | 0.518 | 0.249 | 0.403 | 0.180 | 0.725 |
-| overall_performance | test | 298 | 51 | 0.490 | [0.31, 0.62] | 0.492 | 0.225 | 0.471 | 0.131 | 0.747 |
-| extraversion | train_oof | 1394 | 231 | 0.405 | [0.34, 0.47] | 0.417 | 0.264 | 0.320 | 0.147 | 0.618 |
-| extraversion | val | 319 | 49 | 0.358 | [0.24, 0.47] | 0.421 | 0.247 | 0.268 | 0.167 | 0.520 |
-| extraversion | test | 298 | 51 | 0.421 | [0.27, 0.54] | 0.435 | 0.215 | 0.383 | 0.166 | 0.693 |
-| interview_score | train_oof | 1394 | 231 | 0.411 | [0.35, 0.47] | 0.461 | 0.211 | 0.379 | 0.141 | 0.649 |
-| interview_score | val | 319 | 49 | 0.441 | [0.34, 0.53] | 0.430 | 0.269 | 0.370 | 0.192 | 0.722 |
-| interview_score | test | 298 | 51 | 0.520 | [0.38, 0.64] | 0.507 | 0.299 | 0.455 | 0.195 | 0.737 |
+| confidence_score | train_oof | 1394 | 231 | 0.431 | [0.36, 0.49] | 0.460 | 0.275 | 0.345 | 0.156 | 0.650 |
+| confidence_score | val | 319 | 49 | 0.436 | [0.30, 0.54] | 0.422 | 0.315 | 0.320 | 0.173 | 0.689 |
+| confidence_score | test | 298 | 51 | 0.505 | [0.35, 0.61] | 0.493 | 0.288 | 0.434 | 0.215 | 0.746 |
+| speaking_skills | train_oof | 1394 | 231 | 0.414 | [0.36, 0.47] | 0.455 | 0.230 | 0.357 | 0.139 | 0.658 |
+| speaking_skills | val | 319 | 49 | 0.431 | [0.34, 0.54] | 0.512 | 0.298 | 0.326 | 0.121 | 0.690 |
+| speaking_skills | test | 298 | 51 | 0.425 | [0.29, 0.53] | 0.436 | 0.181 | 0.403 | 0.204 | 0.682 |
+| answer_score | train_oof | 1394 | 231 | 0.463 | [0.40, 0.52] | 0.491 | 0.228 | 0.425 | 0.161 | 0.697 |
+| answer_score | val | 319 | 49 | 0.435 | [0.32, 0.52] | 0.466 | 0.251 | 0.370 | 0.155 | 0.701 |
+| answer_score | test | 298 | 51 | 0.484 | [0.28, 0.65] | 0.459 | 0.222 | 0.452 | 0.171 | 0.758 |
+| facial_expression | train_oof | 1394 | 231 | 0.424 | [0.36, 0.48] | 0.434 | 0.257 | 0.349 | 0.113 | 0.677 |
+| facial_expression | val | 319 | 49 | 0.453 | [0.33, 0.56] | 0.459 | 0.286 | 0.367 | 0.176 | 0.697 |
+| facial_expression | test | 298 | 51 | 0.449 | [0.31, 0.57] | 0.442 | 0.201 | 0.420 | 0.143 | 0.764 |
+| overall_performance | train_oof | 1394 | 231 | 0.441 | [0.39, 0.50] | 0.494 | 0.239 | 0.387 | 0.171 | 0.673 |
+| overall_performance | val | 319 | 49 | 0.460 | [0.35, 0.59] | 0.532 | 0.253 | 0.403 | 0.194 | 0.743 |
+| overall_performance | test | 298 | 51 | 0.497 | [0.31, 0.63] | 0.491 | 0.220 | 0.471 | 0.134 | 0.762 |
+| extraversion | train_oof | 1394 | 231 | 0.408 | [0.34, 0.47] | 0.423 | 0.267 | 0.320 | 0.146 | 0.623 |
+| extraversion | val | 319 | 49 | 0.368 | [0.24, 0.49] | 0.423 | 0.264 | 0.268 | 0.199 | 0.518 |
+| extraversion | test | 298 | 51 | 0.423 | [0.27, 0.55] | 0.427 | 0.207 | 0.383 | 0.157 | 0.703 |
+| interview_score | train_oof | 1394 | 231 | 0.427 | [0.37, 0.48] | 0.477 | 0.222 | 0.379 | 0.150 | 0.671 |
+| interview_score | val | 319 | 49 | 0.450 | [0.35, 0.53] | 0.442 | 0.276 | 0.370 | 0.206 | 0.734 |
+| interview_score | test | 298 | 51 | 0.519 | [0.38, 0.64] | 0.500 | 0.287 | 0.455 | 0.179 | 0.746 |
 
 **Error and classification** (calibrated on train)
 
 | target | split | R2 | R2 len-only | RMSE | MAE | AUC low | AUC high | acc3 | bacc3 | majority |
 |---|---|---|---|---|---|---|---|---|---|---|
-| confidence_score | train_oof | 0.181 | 0.119 | 1.017 | 0.689 | 0.729 | 0.719 | 0.481 | 0.481 | 0.334 |
-| confidence_score | val | 0.190 | 0.102 | 0.925 | 0.637 | 0.692 | 0.682 | 0.461 | 0.476 | 0.408 |
-| confidence_score | test | 0.251 | 0.188 | 0.785 | 0.579 | 0.787 | 0.719 | 0.456 | 0.471 | 0.383 |
-| speaking_skills | train_oof | 0.164 | 0.128 | 1.200 | 0.767 | 0.729 | 0.719 | 0.480 | 0.480 | 0.334 |
-| speaking_skills | val | 0.173 | 0.105 | 1.062 | 0.672 | 0.742 | 0.782 | 0.517 | 0.528 | 0.389 |
-| speaking_skills | test | 0.175 | 0.162 | 1.109 | 0.704 | 0.706 | 0.713 | 0.433 | 0.458 | 0.433 |
-| answer_score | train_oof | 0.199 | 0.180 | 1.105 | 0.727 | 0.731 | 0.731 | 0.494 | 0.494 | 0.334 |
-| answer_score | val | 0.166 | 0.130 | 0.986 | 0.651 | 0.713 | 0.725 | 0.480 | 0.490 | 0.379 |
-| answer_score | test | 0.219 | 0.190 | 0.858 | 0.625 | 0.735 | 0.738 | 0.493 | 0.498 | 0.362 |
-| facial_expression | train_oof | 0.170 | 0.122 | 1.086 | 0.717 | 0.714 | 0.709 | 0.479 | 0.479 | 0.334 |
-| facial_expression | val | 0.188 | 0.134 | 0.941 | 0.650 | 0.702 | 0.708 | 0.483 | 0.479 | 0.357 |
-| facial_expression | test | 0.194 | 0.172 | 0.950 | 0.658 | 0.740 | 0.700 | 0.460 | 0.466 | 0.356 |
-| overall_performance | train_oof | 0.185 | 0.149 | 1.126 | 0.738 | 0.749 | 0.725 | 0.499 | 0.498 | 0.334 |
-| overall_performance | val | 0.199 | 0.161 | 1.015 | 0.632 | 0.729 | 0.799 | 0.542 | 0.550 | 0.382 |
-| overall_performance | test | 0.239 | 0.221 | 0.900 | 0.622 | 0.744 | 0.757 | 0.473 | 0.481 | 0.369 |
-| extraversion | train_oof | 0.164 | 0.103 | 1.030 | 0.692 | 0.707 | 0.709 | 0.470 | 0.470 | 0.334 |
-| extraversion | val | 0.127 | 0.068 | 0.958 | 0.601 | 0.703 | 0.705 | 0.483 | 0.490 | 0.376 |
-| extraversion | test | 0.177 | 0.146 | 0.937 | 0.611 | 0.717 | 0.705 | 0.473 | 0.480 | 0.369 |
-| interview_score | train_oof | 0.169 | 0.144 | 1.197 | 0.760 | 0.731 | 0.741 | 0.499 | 0.499 | 0.334 |
-| interview_score | val | 0.194 | 0.134 | 0.949 | 0.650 | 0.677 | 0.730 | 0.486 | 0.494 | 0.389 |
-| interview_score | test | 0.267 | 0.196 | 0.830 | 0.585 | 0.773 | 0.750 | 0.483 | 0.506 | 0.416 |
+| confidence_score | train_oof | 0.185 | 0.119 | 1.014 | 0.688 | 0.732 | 0.726 | 0.473 | 0.473 | 0.334 |
+| confidence_score | val | 0.189 | 0.102 | 0.926 | 0.635 | 0.695 | 0.689 | 0.480 | 0.490 | 0.408 |
+| confidence_score | test | 0.254 | 0.188 | 0.784 | 0.577 | 0.789 | 0.720 | 0.487 | 0.500 | 0.383 |
+| speaking_skills | train_oof | 0.172 | 0.128 | 1.195 | 0.762 | 0.737 | 0.724 | 0.479 | 0.479 | 0.334 |
+| speaking_skills | val | 0.182 | 0.105 | 1.056 | 0.668 | 0.742 | 0.790 | 0.517 | 0.526 | 0.389 |
+| speaking_skills | test | 0.180 | 0.162 | 1.106 | 0.703 | 0.711 | 0.719 | 0.443 | 0.466 | 0.433 |
+| answer_score | train_oof | 0.215 | 0.180 | 1.094 | 0.722 | 0.742 | 0.739 | 0.484 | 0.484 | 0.334 |
+| answer_score | val | 0.180 | 0.130 | 0.978 | 0.647 | 0.718 | 0.735 | 0.495 | 0.505 | 0.379 |
+| answer_score | test | 0.223 | 0.190 | 0.855 | 0.623 | 0.739 | 0.735 | 0.523 | 0.528 | 0.362 |
+| facial_expression | train_oof | 0.180 | 0.122 | 1.080 | 0.712 | 0.719 | 0.712 | 0.481 | 0.481 | 0.334 |
+| facial_expression | val | 0.201 | 0.134 | 0.933 | 0.644 | 0.713 | 0.712 | 0.505 | 0.501 | 0.357 |
+| facial_expression | test | 0.196 | 0.172 | 0.949 | 0.659 | 0.735 | 0.696 | 0.463 | 0.469 | 0.356 |
+| overall_performance | train_oof | 0.195 | 0.149 | 1.120 | 0.733 | 0.756 | 0.735 | 0.503 | 0.503 | 0.334 |
+| overall_performance | val | 0.209 | 0.161 | 1.008 | 0.630 | 0.739 | 0.806 | 0.552 | 0.559 | 0.382 |
+| overall_performance | test | 0.246 | 0.221 | 0.897 | 0.621 | 0.739 | 0.758 | 0.500 | 0.507 | 0.369 |
+| extraversion | train_oof | 0.167 | 0.103 | 1.029 | 0.689 | 0.714 | 0.712 | 0.467 | 0.467 | 0.334 |
+| extraversion | val | 0.135 | 0.068 | 0.953 | 0.600 | 0.703 | 0.706 | 0.492 | 0.498 | 0.376 |
+| extraversion | test | 0.178 | 0.146 | 0.936 | 0.614 | 0.714 | 0.702 | 0.473 | 0.480 | 0.369 |
+| interview_score | train_oof | 0.182 | 0.144 | 1.188 | 0.754 | 0.741 | 0.747 | 0.498 | 0.498 | 0.334 |
+| interview_score | val | 0.202 | 0.134 | 0.944 | 0.646 | 0.677 | 0.742 | 0.502 | 0.508 | 0.389 |
+| interview_score | test | 0.264 | 0.196 | 0.832 | 0.584 | 0.766 | 0.747 | 0.490 | 0.513 | 0.416 |

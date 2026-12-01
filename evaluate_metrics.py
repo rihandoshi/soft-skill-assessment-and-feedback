@@ -210,7 +210,7 @@ def write_md(res, sources, out_path):
                               "len_only_pearson", "within_person"],
                        ["target", "file / prediction", "VAL Pearson", "TEST Pearson", "95% CI", "Spearman",
                         "beyond length", "length only", "within person"]),
-              "", "The choice is made on VAL only, so the TEST numbers are an honest estimate.", ""]
+              "", "The choice is made on VAL only, so picking a column does not use TEST. This does not cover TEST results seen earlier while designing the models.", ""]
     for src in res.source.unique():
         L += [f"## `{src}`", ""]
         rs = res[res.source == src]

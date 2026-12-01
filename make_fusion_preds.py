@@ -4,14 +4,15 @@ make_fusion_preds.py  -  the final VIDEO-branch predictions in one file, ready f
     python make_fusion_preds.py
     -> results_final/video_predictions.csv   (+ .parquet if pyarrow is installed)
 
-Final video model = average of two different model families (chosen on VAL, reported on TEST):
+Final video model = average of two different model families (test results were seen while designing it):
   A. v3 feature ensemble + 5 fps MediaPipe summary features   results_v3/preds_v3_pm_mpadd.csv
      (python build_features_mp.py; python train_v3.py --mp add)
   B. temporal ensemble (TCN + BiGRU + Transformer) on 5 fps MediaPipe sequences
      results_temporal_mp/preds_temporal_ensemble.csv  (python train_temporal.py --seq sequences_recruitview_mp.npz --tag mp)
 Each is z-scored with TRAIN-row stats, averaged, then mapped to the label scale with a linear fit on TRAIN rows
-(so RMSE / CCC are meaningful). Train rows are out-of-fold (GroupKFold by user_no inside the team train split);
-val / test rows come from models that never saw those people.
+(so RMSE / CCC are meaningful). Train rows are predicted by models not fitted on that person (GroupKFold by user_no),
+BUT the temporal models (B) choose their best epoch on the same fold they predict, so train rows may be optimistic.
+val / test people are not used for fitting or early stopping.
 
 Columns: id (int, = number in vid_XXXX), video_id ("0001"), file_name, user_no, split (train/val/test),
   pred_<target>        final prediction on the label scale       <- use this for fusion
@@ -58,7 +59,6 @@ def main():
     out["video_id"] = [f"{i:04d}" for i in df.index]
     out["file_name"], out["user_no"], out["split"] = df.file_name, df.user_no, df.split
     out["log_duration"] = df.log_dur
-    comp = []
     for t in TARGETS:
         za = z(a.loc[df.index, f"pred_{t}"].to_numpy(), tr)
         zb = z(b.loc[df.index, f"pred_{t}"].to_numpy(), tr)
@@ -67,9 +67,9 @@ def main():
         out[f"pred_{t}"] = calib(avg, y, tr)
         out[f"v3mp_{t}"], out[f"temporal_{t}"] = za, zb
         out[f"len_only_{t}"] = calib(-df.log_dur.to_numpy(), y, tr)
-        comp.append(z(avg, tr))
     za = z(a.loc[df.index, "pred_composite"].to_numpy(), tr)
-    out["pred_composite"] = (za + np.mean(comp, 0)) / 2
+    zb = z(b.loc[df.index, "pred_composite"].to_numpy(), tr)
+    out["pred_composite"] = (za + zb) / 2          # each branch counted once
     out = out.reset_index()
     OUT.mkdir(exist_ok=True)
     out.to_csv(OUT / "video_predictions.csv", index=False)
