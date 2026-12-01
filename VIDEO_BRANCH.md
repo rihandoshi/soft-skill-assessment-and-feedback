@@ -113,3 +113,23 @@ python predict_temporal.py --tag mp --split test      # needs sequences_recruitv
 
 This writes JSON per video containing the score, the length part, the visual part, attention over time, the
 top moments and each group's contribution.
+
+## Score one new video (demo)
+
+```
+python predict_video.py answer.mp4 --out answer.json
+```
+
+In a server, load once and reuse: `from predict_video import VideoScorer; s = VideoScorer(); s.predict("answer.webm")`.
+Wrap `predict` in try/except: it raises `ValueError` for no face or an unreadable file. Non-mp4 recordings are converted first.
+
+- Use the versions in `requirements-demo.txt`, with MediaPipe installed as noted there. scikit-learn must be 1.9.1.
+- **One answer:** the person-mean features are set to the answer's own features. Val, mean of 7 labels, r / beyond-length:
+  own features 0.425 / 0.260, no-person-mean model 0.422 / 0.255, train median 0.422 / 0.253. Differences between the
+  last three are within noise. With all of a person's answers the batch model gets 0.435 / 0.279.
+- **Versions:** the saved models were refitted with scikit-learn 1.9.1. Gradient boosting differs from the published
+  run (1.6.1), so batch label predictions differ by up to 0.07. Ridge, SVR and the temporal models are the same.
+- **Explanation:** it covers the temporal branch only. Attention was almost uniform on every video tested, so show top
+  moments only if `top_moments_informative` is true. `group_contribution` is a change in prediction, not a reason.
+- Scores are human impressions and depend strongly on answer length. Show `warnings`. Not for real hiring decisions.
+- Rebuild the files with `python save_video_models.py`. The SVR files contain training feature rows.
